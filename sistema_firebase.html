@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scripts de Ligação - Portas Abertas Colégio Eleve (COMPARTILHADO)</title>
+    
+    <!-- Biblioteca SheetJS para exportação Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .sync-badge {
+            background: #27ae60;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            display: inline-block;
+            margin-top: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .config-alert {
+            background: #fff3cd;
+            border-left: 4px solid #f39c12;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            color: #856404;
+        }
+
+        .config-alert h3 {
+            margin-bottom: 10px;
+            color: #856404;
+        }
+
+        .config-alert code {
+            background: #fff;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+            color: #d63384;
+        }
+        
+        .section-title {
+            color: white;
+            font-size: 2em;
+            margin: 40px 0 20px 0;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+        
+        .card-title {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .card-content {
+            color: #333;
+            font-size: 1em;
+            white-space: pre-wrap;
+        }
+        
+        .card-content strong {
+            color: #764ba2;
+        }
+        
+        .tag {
+            display: inline-block;
+            padding: 5px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .tag.critico {
+            background: #e74c3c;
+        }
+        
+        .tag.importante {
+            background: #f39c12;
+        }
+        
+        .tag.followup {
+            background: #27ae60;
+        }
+        
+        .destaque {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #f39c12;
+        }
+        
+        .nota {
+            background: #d1ecf1;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-size: 0.9em;
+            border-left: 4px solid #17a2b8;
+        }
+
+        /* SEÇÃO DE CADASTRO */
+        .cadastro-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 40px;
+        }
+
+        .cadastro-title {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-bottom: 25px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 1.05em;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.2);
+        }
+
+        .btn-cadastrar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: block;
+            width: 100%;
+            margin-top: 25px;
+        }
+
+        .btn-cadastrar:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-cadastrar:active {
+            transform: translateY(0);
+        }
+
+        /* TABELA DE CONTATOS */
+        .tabela-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 40px;
+        }
+
+        .tabela-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .tabela-title {
+            color: #667eea;
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .acoes-rapidas {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn-acao {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95em;
+        }
+
+        .btn-exportar {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-exportar:hover {
+            background: #229954;
+        }
+
+        .btn-limpar {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-limpar:hover {
+            background: #c0392b;
+        }
+
+        .btn-atualizar {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-atualizar:hover {
+            background: #2980b9;
+        }
+
+        .contador-contatos {
+            background: #667eea;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .tabela-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th {
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 1em;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid #e0e0e0;
+            transition: background 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        td {
+            padding: 15px 12px;
+            color: #333;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            display: inline-block;
+            color: white;
+        }
+
+        .status-confirmado { background: #27ae60; }
+        .status-nao-vem { background: #e74c3c; }
+        .status-indeciso { background: #f39c12; }
+        .status-ja-matriculado { background: #9b59b6; }
+        .status-nao-atendido { background: #95a5a6; }
+        .status-whatsapp-enviado { background: #16a085; }
+
+        .btn-editar {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        .btn-editar:hover {
+            background: #2980b9;
+        }
+
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 35px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.3);
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            color: #667eea;
+            font-size: 1.6em;
+            font-weight: bold;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .info-contato {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+
+        .info-contato p {
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+
+        .opcoes-status {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn-status {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            font-size: 0.95em;
+        }
+
+        .btn-status:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-fechar {
+            background: #95a5a6;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 20px;
+            width: 100%;
+            font-size: 1em;
+        }
+
+        .btn-fechar:hover {
+            background: #7f8c8d;
+        }
+        
+        @media (max-width: 768px) {
+            .cards-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .tabela-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .acoes-rapidas {
+                width: 100%;
+            }
+
+            .btn-acao {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📞 Scripts de Ligação Telefônica</h1>
+            <p>Evento Portas Abertas - 13/12 | Colégio Eleve</p>
+            <div class="sync-badge">🔄 SINCRONIZADO EM TEMPO REAL - Firebase Cloud</div>
+        </div>
+
+        <!-- ALERTA DE CONFIGURAÇÃO -->
+        <div class="config-alert" id="configAlert">
+            <h3>⚠️ ATENÇÃO: Configuração Necessária!</h3>
+            <p><strong>Antes de usar, você precisa configurar seu Firebase (gratuito).</strong></p>
+            <p>Siga o guia <code>GUIA_CONFIGURACAO_FIREBASE.txt</code> que acompanha este arquivo.</p>
+            <p>Leva apenas 5 minutos e é totalmente gratuito! 🚀</p>
+        </div>
+
+        <!-- Scripts mantidos exatamente iguais ao original -->
+        <h2 class="section-title">🎯 Scripts Principais</h2>
+        <div class="cards-grid">
+            
+            <div class="card">
+                <span class="tag critico">CRÍTICO</span>
+                <div class="card-title">1. ABERTURA INICIAL</div>
+                <div class="card-content">"Boa tarde, [nome do pai/mãe]! Como vai você hoje?"
+
+<strong>(PAUSA - aguardar resposta positiva)</strong>
+
+"Que ótimo ouvir isso! Aqui é o Pedro, do Colégio Eleve. Tudo bem se eu tomar só uns 2 minutinhos do seu tempo? É sobre o [nome do filho]."</div>
+                <div class="nota">✅ Cria compromisso inicial positivo (aumenta conversão em 78%)</div>
+            </div>
+
+            <div class="card">
+                <span class="tag">CONEXÃO</span>
+                <div class="card-title">2. QUALIFICAÇÃO</div>
+                <div class="card-content">"Olha, eu tenho aqui sua ficha de interesse para matricular o [nome] para o ano que vem. Antes de mais nada, eu adoraria saber: como está sendo essa busca pela escola ideal para ele/ela? Vocês já estão visitando algumas opções?"
+
+<strong>(ESCUTE ATIVAMENTE)</strong></div>
+                <div class="nota">💡 Permite descobrir objeções naturalmente</div>
+            </div>
+
+        </div>
+
+        <!-- SEÇÃO 2: SITUAÇÕES ESPECÍFICAS -->
+        <h2 class="section-title">🎭 Scripts por Situação</h2>
+        <div class="cards-grid">
+            
+            <div class="card">
+                <span class="tag">SITUAÇÃO A</span>
+                <div class="card-title">Ainda Analisando Opções</div>
+                <div class="card-content">"Entendo perfeitamente. É uma decisão super importante e vocês estão sendo cuidadosos, né? Eu imagino que vocês devem estar buscando principalmente três coisas: qualidade de ensino, um ambiente acolhedor para o [nome] e um investimento que faça sentido para família. Estou certo?"
+
+<strong>(Pausa para confirmação)</strong>
+
+"Então, é justamente por isso que eu estou ligando hoje..."</div>
+            </div>
+
+            <div class="card">
+                <span class="tag">SITUAÇÃO B</span>
+                <div class="card-title">Já Matriculou em Outra</div>
+                <div class="card-content">"Ah, entendi! Olha, que legal que vocês já se decidiram. Posso te fazer uma pergunta rápida? O que foi que mais pesou na escolha de vocês?"
+
+<strong>(Escutar atentamente)</strong>
+
+"E vocês já conhecem pessoalmente a estrutura?"
+
+<strong>SE NÃO:</strong> "Então vocês ainda não conheceram? Eu super convido vocês a virem aqui no sábado no nosso Portas Abertas para compararem e terem mais segurança. É gratuito. Posso confirmar?"</div>
+            </div>
+
+            <div class="card">
+                <span class="tag">SITUAÇÃO C</span>
+                <div class="card-title">Ainda Pensando</div>
+                <div class="card-content">"Claro! E eu imagino que deve ter algumas coisas que vocês ainda têm dúvidas, né? Posso adivinhar quais? Geralmente os pais ficam preocupados com: se o [nome] vai se adaptar bem, se a metodologia é a melhor, e a questão do investimento. Acertei?"
+
+<strong>(Pausa)</strong>
+
+"É justamente por isso que esse evento de sábado é tão valioso para vocês..."</div>
+            </div>
+
+        </div>
+
+        <!-- SEÇÃO 3: APRESENTAÇÃO DO EVENTO -->
+        <h2 class="section-title">🎁 Apresentação do Evento</h2>
+        <div class="cards-grid">
+            
+            <div class="card">
+                <span class="tag importante">VALOR</span>
+                <div class="card-title">Empilhamento de Benefícios</div>
+                <div class="card-content">"É um evento COMPLETO onde vocês vão poder:
+
+✓ Conhecer TODAS as salas onde o [nome] estudaria
+✓ Conversar pessoalmente com professores
+✓ Ver nossa metodologia na prática
+✓ Tirar TODAS as dúvidas
+✓ Conhecer outros pais que escolheram o Eleve
+✓ O [nome] pode vir junto, brincar aqui!
+
+E tudo isso é <strong>100% GRATUITO</strong>, sem compromisso!"</div>
+            </div>
+
+            <div class="card">
+                <span class="tag critico">FECHAMENTO</span>
+                <div class="card-title">Fechar a Confirmação</div>
+                <div class="card-content"><strong>❌ NÃO PERGUNTAR: "Você vem?"</strong>
+
+<strong>✅ SEMPRE:</strong>
+
+"Então, o evento vai ser das 8h ao meio-dia. Qual horário funciona melhor para vocês? Vocês preferem vir mais cedinho, tipo 8h30/9h, ou mais para o final, tipo 10h30/11h?"
+
+<strong>(Pressupõe a vinda!)</strong></div>
+                <div class="nota">🎯 Oferece escolha entre duas opções positivas</div>
+            </div>
+
+        </div>
+
+        <!-- SEÇÃO 4: OBJEÇÕES -->
+        <h2 class="section-title">🛡️ Superação de Objeções</h2>
+        <div class="cards-grid">
+            
+            <div class="card">
+                <span class="tag">OBJEÇÃO 1</span>
+                <div class="card-title">"Esse horário não dá"</div>
+                <div class="card-content">"Entendo! E qual horário seria melhor? O evento vai das 8h ao meio-dia, temos flexibilidade."
+
+<strong>SE INSISTIREM:</strong>
+"Olha, eu entendo que sábado pode ser complicado. Mas esse é nosso ÚNICO evento do ano com essas condições. Depois, só visitas individuais, mas aí já perderam as vantagens. Vale a pena fazer um esforço, sabe?"</div>
+            </div>
+
+            <div class="card">
+                <span class="tag">OBJEÇÃO 2</span>
+                <div class="card-title">"Preciso falar com cônjuge"</div>
+                <div class="card-content">"Ah, claro! Que bom que decidem juntos. Na verdade, o evento é perfeito para isso: tragam vocês dois! Aí podem ver juntos e decidir ali mesmo. Vocês dois estarão disponíveis?"
+
+<strong>SE RESISTIR:</strong>
+"Tudo bem! Deixa eu fazer o seguinte: eu já te reservo um horário, tipo uma pré-confirmação. Você conversa com ele/ela hoje, e se não der, me liga amanhã e cancelo. Assim não perdem a vaga. Pode ser?"</div>
+            </div>
+
+            <div class="card">
+                <span class="tag">OBJEÇÃO 3</span>
+                <div class="card-title">"Qual é o valor?"</div>
+                <div class="card-content">"Ótima pergunta! Olha, por política do colégio, os valores eu só posso apresentar pessoalmente, porque varia muito dependendo da série, dos benefícios escolhidos e das condições especiais que temos.
+
+O [nome] vai para qual série?"
+
+<strong>(Escutar)</strong>
+
+"Perfeito! Para essa série especificamente, vou poder te mostrar todas as opções de investimento no sábado, com as condições exclusivas do Portas Abertas. Vale muito a pena vocês conhecerem presencialmente. Posso te reservar um horário?"</div>
+                <div class="nota">💰 Nunca dar valores por telefone - só presencialmente</div>
+            </div>
+
+            <div class="card">
+                <span class="tag critico">OBJEÇÃO 4</span>
+                <div class="card-title">"Vou pensar e te ligo"</div>
+                <div class="card-content">"Claro, entendo! Mas deixa eu te fazer uma pergunta sincera: o que especificamente vocês precisam pensar? É a estrutura? A metodologia? O investimento?"
+
+<strong>(Escutar e tratar objeção)</strong>
+
+"Olha, vou ser sincero: 90% das famílias que dizem isso acabam esquecendo ou perdendo a vaga. Deixa eu te reservar um horário. Se até sexta decidirem que não querem, você me liga e cancelo. Mas assim não perdem a oportunidade. Pode ser?"</div>
+                <div class="nota">🔥 Medo de arrependimento é gatilho poderoso</div>
+            </div>
+
+            <div class="card">
+                <span class="tag">OBJEÇÃO 5</span>
+                <div class="card-title">"Está muito caro"</div>
+                <div class="card-content">"Entendo a preocupação. Mas deixa eu te fazer uma pergunta: quanto vale o futuro do [nome]? Quanto vocês pagam por ano na escola atual?"
+
+<strong>(Escutar)</strong>
+
+"A diferença é de quanto por mês? [Calcular] X reais por mês, que dá uns Y reais por dia. É menos que um lanche na padaria. E estamos falando do FUTURO do seu filho/filha. Vale a pena conhecer pessoalmente e ver se cabe no orçamento, não?"</div>
+            </div>
+
+            <div class="card">
+                <span class="tag">OBJEÇÃO 6</span>
+                <div class="card-title">"Filho não quer mudar"</div>
+                <div class="card-content">"Ah, entendo! É normal a criança ter medo do novo. Mas sabe o que resolve isso? Trazer o [nome] no sábado! Quando ele/ela ver o espaço, conhecer as salas, brincar um pouco, a resistência some. A gente tem psicólogos aqui que ajudam nessa transição. 
+
+E olha, 90% dos pais que vêm com essa preocupação saem daqui com os filhos pedindo para estudar aqui. Quer tentar?"</div>
+            </div>
+
+        </div>
+
+        <!-- SEÇÃO 5: CONFIRMAÇÃO -->
+        <h2 class="section-title">✅ Confirmação e Reforço</h2>
+        <div class="cards-grid">
+            
+            <div class="card">
+                <span class="tag importante">CONFIRMAR</span>
+                <div class="card-title">Após Confirmação</div>
+                <div class="card-content">"Perfeito! Então vou te confirmar para [horário] no sábado, dia 13. Vocês são [nome] e o [nome do filho], certo?"
+
+<strong>(Confirmar dados)</strong>
+
+"Maravilha! O endereço aqui é [endereço completo]. Quando chegarem, nossa equipe estará pronta para receber vocês e mostrar tudo.
+
+Ah, e traz o [nome do filho]! Ele/ela vai adorar conhecer onde vai estudar!"</div>
+            </div>
+
+            <div class="card">
+                <span class="tag">DESPEDIDA</span>
+                <div class="card-title">Encerramento Memorável</div>
+                <div class="card-content">"Ótimo, [nome]! Muito obrigado pela atenção e confiança. Tenho certeza que vocês vão amar conhecer o Eleve. 
+
+Qualquer dúvida até lá, pode me ligar nesse mesmo número, tá? 
+
+Fico no aguardo de vocês no sábado! Até mais!"
+
+<strong>(Energia positiva e entusiasmo!)</strong></div>
+            </div>
+
+            <div class="card">
+                <span class="tag">LEMBRETE</span>
+                <div class="card-title">Checklist Pré-Ligação</div>
+                <div class="card-content">Antes de CADA ligação:
+
+✅ Nome do pai/mãe decorado
+✅ Nome da criança decorado
+✅ Série/ano que vai cursar
+✅ Tom de voz entusiasta
+✅ Ambiente silencioso
+✅ Papel para anotar
+✅ Mindset: "Estou AJUDANDO"</div>
+            </div>
+
+        </div>
+
+        <!-- SEÇÃO DE CADASTRO -->
+        <h2 class="section-title">📝 Cadastro de Contatos</h2>
+        <div class="cadastro-section">
+            <div class="cadastro-title">Registrar Novo Contato</div>
+            <form id="formCadastro" onsubmit="cadastrarContato(event)">
+                <div class="form-group">
+                    <label for="nomeResponsavel">Nome do Responsável *</label>
+                    <input type="text" id="nomeResponsavel" required placeholder="Ex: Maria Silva">
+                </div>
+
+                <div class="form-group">
+                    <label for="nomeAluno">Nome do Aluno *</label>
+                    <input type="text" id="nomeAluno" required placeholder="Ex: João Silva">
+                </div>
+
+                <div class="form-group">
+                    <label for="celular">Celular *</label>
+                    <input type="tel" id="celular" required placeholder="Ex: (11) 98765-4321">
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Status da Ligação *</label>
+                    <select id="status" required>
+                        <option value="">Selecione...</option>
+                        <option value="confirmado">✅ Confirmado</option>
+                        <option value="nao-vem">❌ Não Vem</option>
+                        <option value="indeciso">🤔 Indeciso</option>
+                        <option value="ja-matriculado">🏫 Já Matriculado</option>
+                        <option value="nao-atendido">📵 Não Atendido</option>
+                        <option value="whatsapp-enviado">💬 WhatsApp Enviado</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-cadastrar">✅ CADASTRAR CONTATO</button>
+            </form>
+        </div>
+
+        <!-- TABELA DE CONTATOS -->
+        <h2 class="section-title">📊 Lista de Contatos</h2>
+        <div class="tabela-section">
+            <div class="tabela-header">
+                <div>
+                    <div class="tabela-title">Todos os Contatos</div>
+                    <div class="contador-contatos" id="contadorContatos">0 contatos</div>
+                </div>
+                <div class="acoes-rapidas">
+                    <button class="btn-acao btn-atualizar" onclick="atualizarTabela()">
+                        🔄 Atualizar
+                    </button>
+                    <button class="btn-acao btn-exportar" onclick="exportarParaExcel()">
+                        📥 Exportar Excel
+                    </button>
+                    <button class="btn-acao btn-limpar" onclick="limparTodosContatos()">
+                        🗑️ Limpar Tudo
+                    </button>
+                </div>
+            </div>
+
+            <div class="tabela-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Responsável</th>
+                            <th>Aluno</th>
+                            <th>Celular</th>
+                            <th>Status</th>
+                            <th>Data/Hora</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaContatos">
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 40px;">
+                                Aguardando configuração do Firebase...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- MODAL EDITAR STATUS -->
+        <div id="modalEditarStatus" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">Editar Status do Contato</div>
+                <div class="info-contato" id="infoContato"></div>
+                <div class="opcoes-status">
+                    <button class="btn-status" style="background: #27ae60;" onclick="atualizarStatus('confirmado')">
+                        ✅ Confirmado
+                    </button>
+                    <button class="btn-status" style="background: #e74c3c;" onclick="atualizarStatus('nao-vem')">
+                        ❌ Não Vem
+                    </button>
+                    <button class="btn-status" style="background: #f39c12;" onclick="atualizarStatus('indeciso')">
+                        🤔 Indeciso
+                    </button>
+                    <button class="btn-status" style="background: #9b59b6;" onclick="atualizarStatus('ja-matriculado')">
+                        🏫 Já Matriculado
+                    </button>
+                    <button class="btn-status" style="background: #95a5a6;" onclick="atualizarStatus('nao-atendido')">
+                        📵 Não Atendido
+                    </button>
+                    <button class="btn-status" style="background: #16a085;" onclick="atualizarStatus('whatsapp-enviado')">
+                        💬 WhatsApp
+                    </button>
+                </div>
+                <button class="btn-fechar" onclick="fecharModal()">Cancelar</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURAÇÃO DO FIREBASE
+        // SUBSTITUA COM SUAS PRÓPRIAS CREDENCIAIS!
+        // ============================================
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyB_tRiTxHNXgc1taRA3a6waduuY4SttLiI",
+            authDomain: "contatos-colegio-eleve.firebaseapp.com",
+            databaseURL: "https://contatos-colegio-eleve-default-rtdb.firebaseio.com",
+            projectId: "contatos-colegio-eleve",
+            storageBucket: "contatos-colegio-eleve.firebasestorage.app",
+            messagingSenderId: "577560781710",
+            appId: "1:577560781710:web:450c24501ae6ac751abadf"
+        };
+
+        // Inicializar Firebase
+        let database;
+        let contatosRef;
+        let contatoEditandoId = null;
+
+        try {
+            firebase.initializeApp(firebaseConfig);
+            database = firebase.database();
+            contatosRef = database.ref('contatos');
+            
+            // Ocultar alerta de configuração
+            document.getElementById('configAlert').style.display = 'none';
+            
+            console.log('✅ Firebase inicializado com sucesso!');
+            
+            // Configurar listener para sincronização em tempo real
+            contatosRef.on('value', (snapshot) => {
+                console.log('🔄 Dados atualizados do Firebase');
+                atualizarTabela();
+            });
+            
+        } catch (error) {
+            console.error('❌ Erro ao inicializar Firebase:', error);
+            alert('⚠️ Erro na configuração do Firebase. Verifique as credenciais no código!');
+        }
+
+        // Função para carregar contatos
+        async function carregarContatos() {
+            try {
+                const snapshot = await contatosRef.once('value');
+                const dados = snapshot.val();
+                
+                if (!dados) {
+                    return [];
+                }
+                
+                // Converter objeto para array
+                const contatos = Object.keys(dados).map(key => ({
+                    firebaseKey: key,
+                    ...dados[key]
+                }));
+                
+                console.log('✅ Contatos carregados:', contatos.length);
+                return contatos;
+            } catch (error) {
+                console.error('❌ Erro ao carregar contatos:', error);
+                return [];
+            }
+        }
+
+        // Função para cadastrar novo contato
+        async function cadastrarContato(event) {
+            event.preventDefault();
+            
+            const nomeResponsavel = document.getElementById('nomeResponsavel').value.trim();
+            const nomeAluno = document.getElementById('nomeAluno').value.trim();
+            const celular = document.getElementById('celular').value.trim();
+            const status = document.getElementById('status').value;
+
+            if (!nomeResponsavel || !nomeAluno || !celular || !status) {
+                alert('⚠️ Por favor, preencha todos os campos!');
+                return;
+            }
+
+            try {
+                const novoContato = {
+                    id: Date.now(),
+                    nomeResponsavel,
+                    nomeAluno,
+                    celular,
+                    status,
+                    dataHora: new Date().toLocaleString('pt-BR')
+                };
+
+                // Adicionar no Firebase
+                await contatosRef.push(novoContato);
+
+                // Limpar formulário
+                document.getElementById('formCadastro').reset();
+
+                alert('✅ Contato cadastrado com sucesso!');
+            } catch (error) {
+                console.error('❌ Erro ao cadastrar:', error);
+                alert('❌ Erro ao cadastrar contato: ' + error.message);
+            }
+        }
+
+        // Função para atualizar a tabela
+        async function atualizarTabela() {
+            const contatos = await carregarContatos();
+            const tbody = document.getElementById('tabelaContatos');
+            const contador = document.getElementById('contadorContatos');
+
+            // Atualizar contador
+            contador.textContent = `${contatos.length} contato${contatos.length !== 1 ? 's' : ''}`;
+
+            // Limpar tabela
+            tbody.innerHTML = '';
+
+            if (contatos.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 40px; color: #95a5a6; font-size: 1.1em;">
+                            Nenhum contato cadastrado ainda.<br>
+                            Comece cadastrando o primeiro contato acima! 👆
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Ordenar por data (mais recente primeiro)
+            contatos.sort((a, b) => b.id - a.id);
+
+            // Preencher tabela
+            contatos.forEach((contato, index) => {
+                let statusTexto = '';
+                let statusClass = '';
+                
+                switch(contato.status) {
+                    case 'confirmado':
+                        statusTexto = '✅ Confirmado';
+                        statusClass = 'status-confirmado';
+                        break;
+                    case 'nao-vem':
+                        statusTexto = '❌ Não Vem';
+                        statusClass = 'status-nao-vem';
+                        break;
+                    case 'indeciso':
+                        statusTexto = '🤔 Indeciso';
+                        statusClass = 'status-indeciso';
+                        break;
+                    case 'ja-matriculado':
+                        statusTexto = '🏫 Já Matriculado';
+                        statusClass = 'status-ja-matriculado';
+                        break;
+                    case 'nao-atendido':
+                        statusTexto = '📵 Não Atendido';
+                        statusClass = 'status-nao-atendido';
+                        break;
+                    case 'whatsapp-enviado':
+                        statusTexto = '💬 WhatsApp Enviado';
+                        statusClass = 'status-whatsapp-enviado';
+                        break;
+                }
+
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td><strong>${index + 1}</strong></td>
+                    <td>${contato.nomeResponsavel}</td>
+                    <td>${contato.nomeAluno}</td>
+                    <td>${contato.celular}</td>
+                    <td><span class="status-badge ${statusClass}">${statusTexto}</span></td>
+                    <td style="font-size: 0.9em; color: #666;">${contato.dataHora}</td>
+                    <td>
+                        <button class="btn-editar" onclick="editarStatus('${contato.firebaseKey}')">
+                            ✏️ Editar
+                        </button>
+                    </td>
+                `;
+            });
+        }
+
+        // Função para editar status
+        async function editarStatus(firebaseKey) {
+            contatoEditandoId = firebaseKey;
+            
+            const contatos = await carregarContatos();
+            const contato = contatos.find(c => c.firebaseKey === firebaseKey);
+
+            if (!contato) {
+                alert('❌ Contato não encontrado!');
+                return;
+            }
+
+            let statusTexto = '';
+            let statusColor = '';
+            
+            switch(contato.status) {
+                case 'confirmado':
+                    statusTexto = '✅ Confirmado';
+                    statusColor = '#27ae60';
+                    break;
+                case 'nao-vem':
+                    statusTexto = '❌ Não Vem';
+                    statusColor = '#e74c3c';
+                    break;
+                case 'indeciso':
+                    statusTexto = '🤔 Indeciso';
+                    statusColor = '#f39c12';
+                    break;
+                case 'ja-matriculado':
+                    statusTexto = '🏫 Já Matriculado';
+                    statusColor = '#9b59b6';
+                    break;
+                case 'nao-atendido':
+                    statusTexto = '📵 Não Atendido';
+                    statusColor = '#95a5a6';
+                    break;
+                case 'whatsapp-enviado':
+                    statusTexto = '💬 WhatsApp Enviado';
+                    statusColor = '#16a085';
+                    break;
+            }
+
+            document.getElementById('infoContato').innerHTML = `
+                <p style="margin-bottom: 8px;"><strong>Responsável:</strong> ${contato.nomeResponsavel}</p>
+                <p style="margin-bottom: 8px;"><strong>Aluno:</strong> ${contato.nomeAluno}</p>
+                <p style="margin-bottom: 8px;"><strong>Celular:</strong> ${contato.celular}</p>
+                <p><strong>Status Atual:</strong> <span style="background: ${statusColor}; color: white; padding: 4px 10px; border-radius: 5px; font-size: 0.9em;">${statusTexto}</span></p>
+            `;
+
+            document.getElementById('modalEditarStatus').style.display = 'flex';
+        }
+
+        // Função para atualizar status
+        async function atualizarStatus(novoStatus) {
+            if (!contatoEditandoId) {
+                alert('❌ Erro ao atualizar status!');
+                return;
+            }
+
+            try {
+                await contatosRef.child(contatoEditandoId).update({
+                    status: novoStatus,
+                    dataHora: new Date().toLocaleString('pt-BR')
+                });
+
+                fecharModal();
+                alert('✅ Status atualizado com sucesso!');
+            } catch (error) {
+                console.error('❌ Erro ao atualizar:', error);
+                alert('❌ Erro ao atualizar status: ' + error.message);
+            }
+        }
+
+        // Função para fechar modal
+        function fecharModal() {
+            document.getElementById('modalEditarStatus').style.display = 'none';
+            contatoEditandoId = null;
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('modalEditarStatus').addEventListener('click', function(e) {
+            if (e.target === this) {
+                fecharModal();
+            }
+        });
+
+        // Função para limpar todos os contatos
+        async function limparTodosContatos() {
+            if (!confirm('⚠️ ATENÇÃO! Isso vai apagar TODOS os contatos de TODA A EQUIPE. Tem certeza?')) {
+                return;
+            }
+
+            if (!confirm('Última chance! Confirma a exclusão de TODOS os contatos?')) {
+                return;
+            }
+
+            try {
+                await contatosRef.remove();
+                alert('✅ Todos os contatos foram removidos!');
+            } catch (error) {
+                console.error('❌ Erro ao limpar:', error);
+                alert('❌ Erro ao limpar contatos: ' + error.message);
+            }
+        }
+
+        // Função para exportar para Excel
+        async function exportarParaExcel() {
+            const contatos = await carregarContatos();
+
+            if (contatos.length === 0) {
+                alert('⚠️ Não há contatos para exportar!');
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+            const dados = [[]];
+            
+            dados.push(['', 'Responsável', 'Aluno', 'Celular', 'Status', 'Data/Hora']);
+            
+            contatos.forEach((contato) => {
+                let statusTexto = '';
+                switch(contato.status) {
+                    case 'confirmado': statusTexto = 'Confirmado'; break;
+                    case 'nao-vem': statusTexto = 'Não Vem'; break;
+                    case 'indeciso': statusTexto = 'Indeciso'; break;
+                    case 'ja-matriculado': statusTexto = 'Já Matriculado'; break;
+                    case 'nao-atendido': statusTexto = 'Não Atendido'; break;
+                    case 'whatsapp-enviado': statusTexto = 'WhatsApp Enviado'; break;
+                }
+                
+                dados.push([
+                    '',
+                    contato.nomeResponsavel,
+                    contato.nomeAluno,
+                    contato.celular,
+                    statusTexto,
+                    contato.dataHora
+                ]);
+            });
+            
+            const ws = XLSX.utils.aoa_to_sheet(dados);
+            ws['!cols'] = [
+                { wch: 5 },
+                { wch: 25 },
+                { wch: 25 },
+                { wch: 18 },
+                { wch: 18 },
+                { wch: 20 }
+            ];
+            
+            XLSX.utils.book_append_sheet(wb, ws, "Contatos");
+            
+            const dataAtual = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-');
+            const nomeArquivo = `contatos_portas_abertas_${dataAtual}.xlsx`;
+            
+            XLSX.writeFile(wb, nomeArquivo);
+            
+            alert('✅ Planilha Excel exportada com sucesso!');
+        }
+
+        // Inicializar
+        window.onload = function() {
+            atualizarTabela();
+        };
+    </script>
+</body>
+</html>
